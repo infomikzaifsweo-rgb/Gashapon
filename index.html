@@ -61,6 +61,20 @@ header{top:14px;left:20px;right:20px;font-size:12px;gap:14px}
 .card svg{width:52px;height:50px}
 #snd{font-size:9px!important;opacity:.55}
 @media(max-width:599px){#st{box-shadow:none}}
+.card img{width:58px;height:54px;object-fit:contain}
+
+/* Reference: warm paper, quiet ink, compact print and red accents */
+:root{--cream:#f8efe2;--red:#bd252c;--ink:#292321}
+#st{background:radial-gradient(ellipse at 46% 40%,#fff8ec 0%,#f8efe2 72%,#f0e3d2 100%)}
+#grain{opacity:.19}
+header{font-size:12px;letter-spacing:.5px;top:16px;left:22px;right:22px}
+h1,.big,.md,.sm{font-family:'Courier New',monospace}
+.btn{border-radius:5px}
+.btn.line{border-radius:1px}
+.card{border-radius:3px;box-shadow:1px 2px 0 #8b7d7244}
+.paper{border-radius:2px}
+#snd{opacity:.42}
+@media(max-width:599px){body{background:#f8efe2}}
 </style>
 </head>
 <body>
@@ -96,28 +110,36 @@ function machine(cv,knob=-.6,spin=0){
  if(!art.complete||!art.naturalWidth){art.addEventListener('load',()=>{if(cv.isConnected)machine(cv,knob,spin)},{once:true});return}
  c.imageSmoothingEnabled=true;
  c.drawImage(art,16,0,68,128);
- // The original printed knob is retained; a rotating inset makes it interactive.
- if(Math.abs(knob+.6)>.01){
-  c.save();c.translate(49,76);c.beginPath();c.arc(0,0,8.4,0,Math.PI*2);c.clip();
-  c.rotate(knob+.6);c.drawImage(art, (90-8.4*184/68), (206-8.4*347/128), 16.8*184/68,16.8*347/128,-8.4,-8.4,16.8,16.8);c.restore();
- }
+ if(Math.abs(knob+.6)>.01){c.save();c.beginPath();c.arc(44,85.6,9,0,Math.PI*2);c.clip();c.translate(44,85.6);c.rotate(knob+.6);c.translate(-44,-85.6);c.drawImage(art,16,0,68,128);c.restore()}
 }
 const M=(x,y,w)=>`<canvas class="m" width="100" height="128" style="left:${x}px;top:${y}px;width:${w}px;height:${w*1.28}px"></canvas>`;
 
 /* little drawings */
-const cat=(w=80)=>`<svg width="${w}" viewBox="0 0 80 60" fill="#fffaf2" stroke="#241d1b" stroke-width="2.5" stroke-linejoin="round"><path d="M14 52C8 42 12 28 18 22L20 7l13 11h14L60 7l2 15c7 7 10 21 4 30Z"/><path d="M29 34v4M51 34v4M35 42q3 4 5 0q2 4 5 0"/><path d="M4 36l10 2M4 46l10-2M76 36l-10 2M76 46l-10-2" stroke-width="1.5"/><path d="M19 42h6M55 42h6" stroke="#f1a2a0" stroke-width="4"/></svg>`;
-const svg=b=>`<svg viewBox="0 0 60 56">${b}</svg>`;
-const cherry=svg('<path d="M18 34Q24 12 42 6Q40 24 42 36" fill="none" stroke="#4d6b3a" stroke-width="2.5"/><path d="M42 6q12-2 14 8q-11 4-14-8" fill="#6f8f55"/><g fill="#c5282f" stroke="#5a1418" stroke-width="2"><circle cx="18" cy="41" r="11"/><circle cx="42" cy="43" r="11"/></g><path d="M13 37h4M37 39h4" stroke="#fff" stroke-width="3"/>');
-const cloud=svg('<path d="M10 38h6v-10h8v-8h14v6h8v8h6v12H10z" fill="#fff" stroke="#7d95ad" stroke-width="2"/><path d="M4 14h14v4H4zM40 8h14v4H40z" fill="#fff"/>');
-const vinyl=svg('<circle cx="30" cy="30" r="23" fill="#231b1b"/><g fill="none" stroke="#6a5a58"><circle cx="30" cy="30" r="18"/><circle cx="30" cy="30" r="13"/></g><circle cx="30" cy="30" r="8" fill="#e8b08a"/><circle cx="30" cy="30" r="2" fill="#231b1b"/>');
-const ask=svg('<text x="30" y="44" text-anchor="middle" font-size="42" fill="#f1e4dc" font-family="monospace">?</text>');
+/* pixel art: draw on a tiny grid, then harden edges, add halftone and outline */
+const E=(x,y,rx,ry=rx)=>{const p=new Path2D();p.ellipse(x,y,rx,ry,0,0,7);return p},P=d=>new Path2D(d),PC={};
+function pix(key,cols,vw,vh,shapes,line){if(PC[key])return PC[key];const c=document.createElement('canvas');c.width=cols;c.height=Math.round(cols*vh/vw);const g=c.getContext('2d');g.scale(cols/vw,cols/vw);g.lineJoin=g.lineCap='round';
+ for(const [p,f,st,w] of shapes){if(f){g.fillStyle=f;g.fill(p)}if(st){g.strokeStyle=st;g.lineWidth=w||3;g.stroke(p)}}
+ const W=c.width,H=c.height,im=g.getImageData(0,0,W,H),d=im.data,A=d.slice(),on=(x,y)=>x>=0&&y>=0&&x<W&&y<H&&A[(y*W+x)*4+3]>100;
+ for(let y=0;y<H;y++)for(let x=0;x<W;x++){const k=(y*W+x)*4;if(!on(x,y)){d[k+3]=0;continue}d[k+3]=255;
+  if(line&&!(on(x-1,y)&&on(x+1,y)&&on(x,y-1)&&on(x,y+1))){d[k]=90;d[k+1]=38;d[k+2]=42;continue}
+  const lum=d[k]+d[k+1]+d[k+2];if(lum>150){const m=x%2==0&&y%2==0?55:(x>W*.66&&(x+y)%2?-28:0);for(let j=0;j<3;j++)d[k+j]=Math.max(0,Math.min(255,d[k+j]+m))}}
+ g.putImageData(im,0,0);return PC[key]=c.toDataURL()}
+const img=(u,w,extra='',style='')=>`<img ${extra} src="${u}" alt="" style="width:${w}px;image-rendering:pixelated;${style}">`;
+const INK='#2b1d1c',RED='#c92f36';
+const catU=()=>pix('cat',40,80,60,[[P('M14 54C7 43 11 29 18 22L20 6l14 11q7-2 13 0L61 6l2 16c7 7 11 21 4 32Z'),'#fdf4e6',INK,3.4],[P('M25 16L22 11l8 8ZM56 16l3-5-8 8Z'),'#f2a7a4'],[E(29,34,3),INK],[E(52,34,3),INK],[P('M35 41q3 4 6 0q3 4 6 0'),0,INK,2.6],[E(21,43,5,3),'#f2a7a4'],[E(59,43,5,3),'#f2a7a4'],[P('M2 35l9 2M2 47l9-3M78 35l-9 2M78 47l-9-3'),0,INK,2.2]]);
+const cat=(w=80)=>img(catU(),w);
+const pic=(k,shapes,line)=>img(pix(k,36,60,56,shapes,line),58);
+const cherry=pic('ch',[[P('M18 34Q24 12 42 7Q40 24 42 36'),0,'#4d6b3a',3.4],[P('M42 7q12-4 16 8q-12 6-16-8Z'),'#6f8f55'],[E(18,41,12),RED,'#5a1418',2.5],[E(42,43,12),RED,'#5a1418',2.5],[E(14,37,3),'#fff'],[E(38,39,3),'#fff']]);
+const cloud=pic('cl',[[P('M13 44a10 10 0 0 1 2-19a14 14 0 0 1 26-5a11 11 0 0 1 8 24Z'),'#fdfbf6','#6f89a3',2.8],[P('M3 10h14M42 7h15M6 51h12M40 52h16'),0,'#fdfbf6',3.5]]);
+const vinyl=pic('vn',[[E(28,32,23),'#2b2020'],[E(28,32,17),0,'#75605e',1.8],[E(28,32,12),0,'#75605e',1.8],[E(28,32,8),'#efb084'],[E(28,32,2.5),'#2b2020'],[P('M47 20V4l11 3'),0,'#e9a23b',3],[E(44,20,4),'#e9a23b']]);
+const ask=pic('ak',[[P('M18 18Q19 5 31 5Q43 6 43 17Q43 24 35 29Q30 32 30 39'),0,'#f6e8df',7],[E(30,50,4.5),'#f6e8df']]);
 const CARDS=[["You're cute, you know that?",cat(58),'#f8dcae'],["I like talking to you.",cherry,'#d5dcc2'],["You make ordinary days better.",cloud,'#c9dbe5'],["I hope we will do more together.",vinyl,'#bd4a4c'],["SECRET",ask,'#7d5f68']];
 const card=(i,x,y,open)=>`<button class="card" data-i="${i}" ${open?'':'disabled'} style="left:${x}px;top:${y}px;position:absolute;background:${open?CARDS[i][2]:'#cfc5ba'};color:${open&&i>2?'#fff6ee':'#241d1b'};animation-delay:${i*.1}s">${open?CARDS[i][1]:'<span style="font-size:36px">?</span>'}<span>${open?CARDS[i][0]:'locked'}</span><span>No. 00${i+1}</span></button>`;
 const sparks=a=>a.map(([x,y],i)=>`<span class="sp" style="left:${x}px;top:${y}px;animation-delay:${i*.3}s">✦</span>`).join('');
 const txt=(y,h,cls='md',style='')=>`<div class="c ${cls}" style="top:${y}px;${style}">${h}</div>`;
 const btn=(id,t,y,cls='')=>`<button id="${id}" class="btn mid ${cls}" style="top:${y}px">${t}</button>`;
-const ball=(x,y,w,extra='')=>`<svg ${extra} style="position:absolute;left:${x}px;top:${y}px;width:${w}px" viewBox="0 0 100 100"><circle cx="50" cy="50" r="47" fill="#fbf5ee" stroke="#b9a39a" stroke-width="2"/><path d="M4 45Q20 0 60 4Q95 12 96 45Q55 70 4 45Z" fill="#cc343a"/><ellipse cx="32" cy="25" rx="13" ry="8" fill="#fff" opacity=".7"/></svg>`;
-
+const ballU=()=>pix('ball',30,100,100,[[E(50,50,47),'#f8efe6'],[P('M3 47Q10 3 52 3Q95 8 97 46Q55 74 3 47Z'),RED],[E(31,23,13,8),'#ffd9d6'],[P('M5 49Q55 75 96 48'),0,'#8a2a30',4]],1);
+const ball=(x,y,w,extra='')=>img(ballU(),w,extra.replace(/opacity="[^"]*"/,''),`position:absolute;left:${x}px;top:${y}px;opacity:${extra.includes('opacity')?.7:1}`);
 let timers=[];
 function show(name,arg){
  timers.forEach(clearTimeout);timers=[];
@@ -132,7 +154,7 @@ const tap=(label='Tap to continue ✦')=>`<button id="tap" class="sm mid" style=
 
 const SCREENS={
  welcome(){
-  s.innerHTML=M(153,54,250)+`<h1 style="left:23px;top:88px;font-size:32px;line-height:1.12">A little<br>something<br>for you.</h1>
+  s.innerHTML=M(151,58,255)+`<h1 style="left:23px;top:88px;font-size:32px;line-height:1.12">A little<br>something<br>for you.</h1>
   <div style="left:75px;top:211px;color:var(--red);font-size:22px">♥</div>
   <p class="sm" style="left:24px;top:249px;line-height:1.45">Five capsules.<br>Five little messages.</p>
   <button id="go" class="btn line" style="left:24px;top:347px;font-size:15px;padding:7px 12px">Let's play ♡ →</button>`+sparks([[183,65],[365,78],[182,285]]);
@@ -150,8 +172,8 @@ const SCREENS={
   if(save.n>=5)return show('collection');
   s.innerHTML=txt(47,'<span id="hi"></span>','big','font-size:25px')+txt(80,`You have ${5-save.n} coin${save.n===4?'':'s'}!`,'sm')+
   txt(105,[0,1,2,3,4].map(i=>`<span class="coin ${i<save.n?'used':''}">★</span>`).join(''))+
-  M(82,143,260)+`<div class="hand" style="left:24px;top:264px;font-size:19px">Turn<br>the knob. ↘</div>
-  <button id="knob" aria-label="Turn the knob" style="left:183px;top:318px;width:57px;height:52px;border-radius:50%"></button>
+  M(100,140,220)+`<div class="hand" style="left:24px;top:264px;font-size:19px">Turn<br>the knob. ↘︎</div>
+  <button id="knob" aria-label="Turn the knob" style="left:171px;top:302px;width:56px;height:56px;border-radius:50%"></button>
   <button id="col" class="sm mid" style="bottom:9px;text-decoration:underline;white-space:nowrap">Collection ${save.n}/5</button>`+sparks([[54,184],[340,192],[48,328],[348,325]]);
   $('#hi').textContent=`Hello, ${save.name}.`;
   on('#col',()=>show('collection'));
@@ -170,8 +192,8 @@ const SCREENS={
    if(p<1)requestAnimationFrame(step);else timers.push(setTimeout(()=>show('drop',i),150))})()
  },
  drop(i){
-  s.innerHTML=`<div style="left:0;top:50px;width:400px;height:300px;overflow:hidden">${M(45,-180,310)}</div>
-  <div class="hand" style="left:22px;top:220px">Catch<br>the capsule! ↘</div>`+
+  s.innerHTML=`<div style="left:0;top:50px;width:400px;height:320px;overflow:hidden">${M(35,-110,330)}</div>
+  <div class="hand" style="left:22px;top:220px">Catch<br>the capsule! ↘︎</div>`+
   ball(165,295,76,'class="drop"')+tap()+sparks([[45,125],[350,125],[350,285]]);
   beep(180,.15,.65);tapNext(()=>show('reveal',i))
  },
@@ -186,7 +208,7 @@ const SCREENS={
   s.innerHTML=txt(70,`Collection — ${save.n}/5`,'big','font-size:25px')+
   [0,1,2,3,4].map(i=>card(i,15+i*75,145,i<save.n)).join('')+
   txt(320,save.n<5?'Keep turning to unlock them all.':'Thanks for playing.<br>See you in the next capsule. ♡','sm')+
-  btn('go',save.n<5?'[ Back to the machine ]':'[ Open the letter ✉ ]',375);
+  btn('go',save.n<5?'[ Back to the machine ]':'[ Open the letter ✉︎ ]',375);
   s.querySelectorAll('.card:not(:disabled)').forEach(c=>c.onclick=()=>show('review',+c.dataset.i));
   on('#go',()=>show(save.n<5?'machine':'letter'))
  },
@@ -207,6 +229,57 @@ const SCREENS={
 };
 function reset(){save={name:'',n:0};try{localStorage.removeItem(KEY)}catch(e){}show('welcome')}
 
+
+/* ===== effects ===== */
+const add=(tag,css,html='')=>{const e=document.createElement(tag);e.style.cssText='position:absolute;pointer-events:none;'+css;e.innerHTML=html;s.appendChild(e);return e};
+const stage=(z)=>{const c=add('canvas','left:0;top:0;width:400px;height:440px;z-index:'+z);c.width=400;c.height=440;return c.getContext('2d')};
+function rays(g,x,y,t,a){g.save();g.translate(x,y);g.rotate(t);const r=g.createRadialGradient(0,0,20,0,0,230);r.addColorStop(0,`rgba(255,205,110,${a})`);r.addColorStop(.55,`rgba(244,150,150,${a*.45})`);r.addColorStop(1,'rgba(255,220,180,0)');g.fillStyle=r;for(let i=0;i<14;i++){g.rotate(Math.PI/7);g.beginPath();g.moveTo(0,0);g.arc(0,0,230,0,.2);g.fill()}g.restore()}
+function star(g,x,y,u,col){g.fillStyle=col;x=Math.round(x);y=Math.round(y);g.fillRect(x-u/2,y-u*2.5,u,u*5);g.fillRect(x-u*2.5,y-u/2,u*5,u);g.fillRect(x-u*1.5,y-u*1.5,u*3,u*3)}
+function burst(x,y,n=30,delay=0){timers.push(setTimeout(()=>{for(let i=0;i<n;i++){const a=i/n*6.283+Math.random()*.4,d=60+Math.random()*130,e=add('span',`left:${x}px;top:${y}px;z-index:8;font-size:${10+Math.random()*16}px;color:${['#c5282f','#e9a23b','#ef8f95','#fff'][i%4]};text-shadow:0 0 6px #ffd98a`,['✦','♥︎','■','★'][i%4]);
+ e.animate([{opacity:1,transform:'translate(0,0) scale(.3)'},{opacity:1,transform:`translate(${Math.cos(a)*d}px,${Math.sin(a)*d}px) scale(1.2) rotate(180deg)`,offset:.6},{opacity:0,transform:`translate(${Math.cos(a)*d*1.1}px,${Math.sin(a)*d+60}px) scale(.6) rotate(300deg)`}],{duration:1100+Math.random()*500,easing:'cubic-bezier(.15,.7,.4,1)',fill:'forwards'}).onfinish=()=>e.remove()}},delay))}
+const flash=(delay=0)=>{const e=add('div','inset:0;background:#fffdf4;opacity:0;z-index:7');e.animate([{opacity:0},{opacity:.95,offset:.3},{opacity:0}],{duration:450,delay})};
+
+SCREENS.spin=i=>{
+ s.innerHTML='';const back=stage(0);
+ add('div','left:0;width:400px;top:50px;text-align:center;font-size:28px;z-index:3','Spinning...');
+ const wrap=add('div','left:88px;top:90px;width:225px;height:288px;z-index:2;transform-origin:50% 95%');
+ wrap.innerHTML='<canvas width="100" height="128"></canvas><canvas width="100" height="128"></canvas>';
+ const [m,glass]=wrap.children;[m,glass].forEach(c=>c.style.cssText='position:absolute;inset:0;width:100%;height:100%;image-rendering:pixelated');
+ const front=stage(4),g=glass.getContext('2d');
+ add('div','left:0;width:400px;top:396px;text-align:center;z-index:3','<span class="bar"><b id="b"></b></span><span id="pc">0%</span>');
+ machine(m);
+ const t0=performance.now();let last=t0,ang=0,tick=0;
+ const px=(x,y,col)=>{g.fillStyle=col;g.fillRect(x,y,1,1)};
+ function cap(cx,cy,rot,kind){const R=8;for(let y=-R;y<=R;y++)for(let x=-R;x<=R;x++){const d=x*x+y*y;if(d>R*R)continue;const top=x*Math.sin(rot)+y*Math.cos(rot)<0;let col=top?['#c9323a','#d5d7de','#c9323a'][kind]:'#fbf3ea';if(d>(R-1)*(R-1))col='#8a5c5c';else if((x+3)**2+(y+3)**2<5)col='#fff';else if((x+y)%2&&x+y>3)col=top&&kind!=1?'#a5232c':'#d9c7c0';px(Math.round(cx)+x,Math.round(cy)+y,col)}}
+ (function step(now){if(!glass.isConnected)return;const p=Math.min(1,(now-t0)/2600),dt=Math.min(40,now-last);last=now;const power=Math.sin(Math.PI*Math.min(p,.93));ang+=dt*(.002+.012*power);
+  g.clearRect(0,0,100,128);g.save();g.beginPath();g.arc(50,43,27.5,0,7);g.clip();g.fillStyle='#f7efe7';g.fillRect(0,0,100,128);
+  for(let k=0;k<13;k++){const a=ang*(1+(k%3)*.18)+k*2.4,r=6+(k*7)%18,lift=1-power;cap(50+Math.cos(a)*r,43+Math.sin(a)*r*(.9-lift*.5)+lift*9,a*1.7,k%3)}
+  g.restore();g.strokeStyle='#ffffffcc';g.lineWidth=2;g.beginPath();g.arc(50,43,24,3.3,4.4);g.stroke();
+  const amp=power*5;wrap.style.transform=`translate(${Math.sin(now/22)*amp}px,${-Math.abs(Math.sin(now/45))*amp*.6}px) rotate(${Math.sin(now/55)*power*3}deg) scale(${1+power*.035},${1-power*.015+Math.sin(now/60)*power*.02})`;
+  back.clearRect(0,0,400,440);rays(back,200,187,now/1400,.15+p*.6);
+  front.clearRect(0,0,400,440);
+  for(let k=0;k<9;k++)for(let j=0;j<5;j++){const a=ang*.55+k*.698-j*.09,x=200+Math.cos(a)*(112+k%3*14),y=187+Math.sin(a)*(62+k%3*14);front.globalAlpha=power*(1-j*.2);star(front,x,y,j?2:3,k%2?'#c5282f':'#e9a23b')}
+  front.globalAlpha=power;front.strokeStyle='#241d1b';front.lineWidth=3;for(let k=0;k<2;k++){const w=Math.sin(now/60+k)*5;for(const [from,to] of [[2.75,3.55],[-.4,.4]]){front.beginPath();front.arc(200,187,86+k*13+w,from,to);front.stroke()}}front.globalAlpha=1;
+  $('#b').style.width=p*100+'%';$('#pc').textContent=Math.round(p*100)+'%';
+  if(p*16>tick){tick++;beep(220+tick*45,.045)}
+  if(p<1)requestAnimationFrame(step);else{burst(200,187,36);flash();chime();timers.push(setTimeout(()=>show('drop',i),380))}
+ })(t0)};
+
+const drop0=SCREENS.drop;SCREENS.drop=i=>{drop0(i);s.querySelector('canvas.m').style.position='absolute';burst(203,333,18,660);s.animate([{translate:'0 0'},{translate:'0 8px'},{translate:'-4px -3px'},{translate:'3px 2px'},{translate:'0 0'}],{duration:320,delay:660})};
+const reveal0=SCREENS.reveal;SCREENS.reveal=i=>{reveal0(i);
+ const lid=pix('lid',48,160,96,[[P('M5 62Q10 5 80 5T155 62Q80 100 5 62Z'),RED],[E(80,62,73,18),'#8e1c23','#f3aaa5',7],[E(46,28,20,8),'#f08f92']],1);
+ const cup=pix('cup',48,160,112,[[P('M5 30Q9 106 80 106T155 30Z'),'#f8efe6'],[E(80,30,74,22),'#ee9a9b',RED,9],[E(80,33,48,10),'#f8c9c6']],1);
+ for(const [q,u] of [['svg.top',lid],['svg.bot',cup]]){const o=s.querySelector(q),n=document.createElement('img');n.src=u;n.className=o.getAttribute('class');n.style.cssText=o.style.cssText+';width:145px;image-rendering:pixelated';o.replaceWith(n)}
+ const pic=s.querySelector('.paper img');if(pic)pic.style.width=i?'78px':'85px';
+ if(i===0){const card=s.querySelector('.paper');if(card){const deco=document.createElement('span');deco.style.cssText='position:absolute;right:13px;bottom:32px;transform:rotate(10deg);pointer-events:none';deco.innerHTML=cherry.replace('width:58px','width:27px');card.appendChild(deco)}}const g=stage(0),c=g.canvas;s.prepend(c);const t0=performance.now();
+ (function spin(now){if(!c.isConnected)return;g.clearRect(0,0,400,440);rays(g,200,232,now/2600,Math.min(.8,(now-t0)/1200));for(let k=0;k<14;k++){g.globalAlpha=.5+.5*Math.sin(now/220+k*2);star(g,200+Math.cos(k*2.4)*(120+k%4*18),232+Math.sin(k*2.4)*(125+k%3*20),k%3?2:3,k%2?'#e9a23b':'#c5282f')}g.globalAlpha=1;requestAnimationFrame(spin)})(t0);
+ flash(600);burst(200,232,44,750);
+ const card=s.querySelector('.paper');if(card){card.style.overflow='hidden';card.style.boxShadow='0 0 30px 8px #ffd98a';const sh=document.createElement('i');sh.style.cssText='position:absolute;top:-30%;left:0;width:45px;height:160%;background:linear-gradient(90deg,#fff0,#fff,#fff0);rotate:20deg;pointer-events:none';card.appendChild(sh);sh.animate([{translate:'-90px 0'},{translate:'260px 0',offset:.45},{translate:'260px 0'}],{duration:2200,delay:1300,iterations:Infinity,fill:'backwards'})}};
+
+const letter0=SCREENS.letter;SCREENS.letter=i=>{letter0(i);
+ const env=pix('env',86,100,68,[[P('M2 2H98V66H2Z'),'#c02a31'],[P('M2 2L50 40L98 2Z'),'#cf3d42'],[P('M2 2L50 40L98 2'),0,'#f29a98',2.4],[P('M2 66L40 32M98 66L60 32'),0,'#f29a98',2.4]],1);
+ s.querySelectorAll(':scope>svg').forEach(o=>{const n=document.createElement('img');n.src=env;n.alt='';n.className=o.getAttribute('class')||'';n.style.cssText=o.style.cssText+';width:'+(o.getAttribute('width')||255)+'px;image-rendering:pixelated';o.replaceWith(n)});
+ s.insertAdjacentHTML('beforeend',ball(10,352,62))};
 function fit(){if(document.activeElement&&document.activeElement.id==='nm')return;
  const pad=innerWidth<600?0:48,k=Math.min((innerWidth-pad)/400,(innerHeight-pad)/440);
  st.style.transform=`translate(-50%,-50%) scale(${k})`}
