@@ -291,18 +291,15 @@ function fit(){if(document.activeElement&&document.activeElement.id==='nm')retur
  st.style.transform=`translate(-50%,-50%) scale(${k})`}
 addEventListener('resize',fit);fit();
 try { show(save.name?(save.n>=5?'collection':'machine'):'welcome'); } catch(e) { console.error(e); s.innerHTML='<h1 style="left:24px;top:100px">MIK GACHAPON</h1><p style="left:24px;top:170px">Please open this file in Safari or Chrome with JavaScript enabled.</p>'; }
-<audio id="bgMusic" loop>
-  <source src="./music.mp3" type="audio/mpeg">
-</audio>
+</script>
 
+<audio id="bgMusic" src="./music.mp3" loop preload="auto"></audio>
 <script>
 const music = document.getElementById("bgMusic");
-
-document.addEventListener("click", () => {
-  music.play().catch(() => {});
-}, { once: true });
-
 music.volume = 0.4;
+document.addEventListener("click", () => {
+  if (music.paused) music.play().catch(() => {});
+}, true);
 </script>
 </body>
 </html>
